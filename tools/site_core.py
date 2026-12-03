@@ -147,7 +147,10 @@ def jsonld(obj):
 def photo(src, alt, txt, note="", depth=0, wrap="", ratio="4-5", eager=False):
     """媒體版位：檔案存在才輸出 <img>，否則顯示明確標示的佔位（不生成假照片）。"""
     src_path = src or ""
-    has = bool(src_path) and exists(src_path)
+    has = bool(src_path) and (
+        src_path.startswith(("https://", "http://"))
+        or exists(src_path)
+    )
     cls = "media-slot ratio-%s" % ratio + ("" if has else " is-missing")
     inner = []
     if has:
@@ -472,8 +475,46 @@ IMG_CODE = {"store-01": "storeEntrance", "store-02": "storeReception"}
 
 
 def img_path(code):
-    """資料檔用 store-01 / store-02 代碼指向實體照片；回傳站內路徑（無檔則空字串）。"""
+    """支援站內圖片、圖片代碼及 Supabase 公開圖片。"""
+    from urllib.parse import quote
+
     if not code:
         return ""
+
+    if isinstance(code, dict):
+        code = code.get("path") or code.get("url") or ""
+
+    if not isinstance(code, str):
+        return ""
+
+    code = code.strip()
+
+    if not code:
+        return ""
+
+    if code.startswith(("https://", "http://")):
+        return code
+
     info = IMAGES.get(IMG_CODE.get(code, code)) or {}
-    return info.get("path", "") or ""
+    if info.get("path"):
+        return info["path"]
+
+    if code.startswith("/assets/"):
+        return code
+
+    if code.startswith("assets/"):
+        return "/" + code
+
+    if code.lower().endswith(
+        (".webp", ".jpg", ".jpeg", ".png", ".avif", ".gif")
+    ):
+        if exists(code):
+            return "/" + code.lstrip("/")
+
+        return (
+            "https://usuzdpavetppruewiffs.supabase.co"
+            "/storage/v1/object/public/media/"
+            + quote(code.lstrip("/"), safe="/")
+        )
+
+    return ""
