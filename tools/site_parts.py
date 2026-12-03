@@ -114,7 +114,51 @@ def prose(blocks):
         elif "quote" in b:
             out.append('<blockquote class="quote">%s</blockquote>' % esc(b["quote"]))
         elif "img" in b:
-            out.append('<figure class="figure">%s</figure>' % esc(b["img"]))
+            image = b["img"]
+
+            if isinstance(image, dict):
+                path = image.get("path") or image.get("url") or ""
+                alt = image.get("alt") or ""
+                caption = image.get("caption") or ""
+            elif isinstance(image, str):
+                path = image
+                alt = ""
+                caption = ""
+            else:
+                continue
+
+            path = path.strip()
+
+            if not path:
+                continue
+
+            if path.startswith(("https://", "http://")):
+                src = path
+            elif path.startswith("/assets/"):
+                src = path
+            elif path.startswith("assets/"):
+                src = "/" + path
+            else:
+                from urllib.parse import quote
+                src = (
+                    "https://usuzdpavetppruewiffs.supabase.co"
+                    "/storage/v1/object/public/media/"
+                    + quote(path.lstrip("/"), safe="/")
+                )
+
+            caption_html = (
+                '<figcaption>%s</figcaption>' % esc(caption)
+                if caption else ""
+            )
+
+            out.append(
+                '<figure class="figure">'
+                '<img src="%s" alt="%s" loading="lazy" '
+                'decoding="async" '
+                'style="width:100%%;height:auto;display:block;">'
+                '%s</figure>'
+                % (esc(src), esc(alt), caption_html)
+            )
     return '<div class="prose">%s</div>' % "".join(out)
 
 
