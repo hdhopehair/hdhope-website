@@ -624,4 +624,69 @@ html.no-js .reveal,.reveal.is-in{opacity:1;transform:none}
   width: 100%;
   height: auto;
   object-fit: contain;
+   /* HD Hope 美髮知識文章：內文圖片與手機排版 */
+
+/* 清除內文圖片的預設邊距，完整呈現圖片 */
+.split:has(> div > .prose) .prose > figure {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 24px 0;
 }
+
+.split:has(> div > .prose) .prose > figure img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.split:has(> div > .prose) .prose figcaption {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink-3);
+}
+
+/* 手機和平板：文章與目錄改為上下排列 */
+@media (max-width: 960px) {
+  .split:has(> div > .prose) {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+  }
+
+  .split:has(> div > .prose) > * {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .split:has(> div > .prose) .prose {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 16px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+
+  .split:has(> div > .prose) .prose p,
+  .split:has(> div > .prose) .prose li {
+    line-height: 1.8;
+  }
+
+  .split:has(> div > .prose) > .article-side {
+    position: static;
+  }
+
+  /* 文章封面保持原始比例，不裁切文字 */
+  .wrap:has(> .split > div > .prose) > .mt-4 > .media-slot {
+    aspect-ratio: auto;
+  }
+
+  .wrap:has(> .split > div > .prose) > .mt-4 > .media-slot > img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
