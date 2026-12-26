@@ -71,6 +71,7 @@
     .success { color: #28794c; }
     .error { color: #b63c3c; }
   </style>
+<link rel="stylesheet" href="../assets/css/price-image-editor.css?v=20261226">
 </head>
 
 <body>
@@ -106,6 +107,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../admin/config.js"></script>
 
+  <script src="../assets/js/price-image-editor.js?v=20261226"></script>
+  <script src="./price-images.js?v=20261226"></script>
   <script>
     const message = document.getElementById("message");
     const button = document.getElementById("loginButton");
@@ -180,6 +183,7 @@ if (profileError) {
     "✅ 個人資料讀取成功：" + (myProfile.name || "未填姓名");
   message.className = "success";
 }
+            await window.mountStylistPriceImages(client, account.stylist_id, message);
             // 顯示設計師自己的作品
 const worksPanel = document.createElement("section");
 worksPanel.style.marginTop = "24px";

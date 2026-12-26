@@ -155,6 +155,31 @@ def fetch_public(base, key, storage_path, dest, force=False, optional=False):
     return rel(dest)
 
 
+def public_price_images(images, base):
+    """Convert the stored price-list paths to public URLs without downloading or cropping."""
+    result = []
+    if not isinstance(images, list):
+        return result
+    for image in images[:6]:
+        if not isinstance(image, dict):
+            continue
+        path = image.get("path")
+        if not isinstance(path, str) or not path.strip():
+            continue
+        path = path.strip()
+        parsed = urllib.parse.urlsplit(path)
+        if parsed.scheme in ("https", "http") and parsed.netloc:
+            url = path
+        elif parsed.scheme or path.startswith("//"):
+            continue
+        elif path.startswith(("/assets/", "assets/")):
+            url = "/" + path.lstrip("/")
+        else:
+            url = base.rstrip("/") + "/storage/v1/object/public/media/" + urllib.parse.quote(path.lstrip("/"), safe="/")
+        result.append({"path": url, "alt": str(image.get("alt") or "")[:300]})
+    return result
+
+
 def stylist_item(r, work_slugs, base, key, force):
     slug = (r.get("slug") or "").strip()
     if not slug:
@@ -187,6 +212,7 @@ def stylist_item(r, work_slugs, base, key, force):
         "lineUrl": r.get("line_url") or "",
         "bookingNote": BOOKING_NOTE,
         "prices": prices,
+        "priceImages": public_price_images(r.get("price_images"), base),
         "workSlugs": work_slugs,
         "articleSlugs": [],
         "seoTitle": r.get("seo_title") or "",
@@ -304,12 +330,12 @@ def write_json(name, obj):
 
 
 def apply_settings(site, rows):
-    """只覆蓋 brand / contact / seo 三個區塊；其他鍵一律忽略並提醒。"""
+    """覆蓋 brand / contact / seo / pricing 區塊；其他鍵一律忽略並提醒。"""
     seen = []
     for r in rows:
         k = r.get("key")
         v = r.get("value")
-        if k not in ("brand", "contact", "seo"):
+        if k not in ("brand", "contact", "seo", "pricing"):
             note("設定鍵 %s 不是官網用的區塊，已忽略。" % k)
             continue
         if not isinstance(v, dict) or not v:
@@ -351,6 +377,7 @@ def main():
 
     site = read_json("site.json")
     apply_settings(site, settings)
+    site.setdefault("pricing", {})["images"] = public_price_images(site.get("pricing", {}).get("images"), base)
     write_json("site.json", site)
 
     id2slug = {}

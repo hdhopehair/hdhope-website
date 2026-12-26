@@ -54,6 +54,7 @@ def page(url, title, desc, body, depth, blocks=None, current=None, noindex=False
     head.append(FONTS)
     head.append('<link rel="icon" href="%s" type="image/svg+xml">' % href("/assets/img/favicon.svg", depth))
     head.append('<link rel="stylesheet" href="%s">' % css_href)
+    head.append('<link rel="stylesheet" href="%s?v=20261226">' % href('/assets/css/price-images.css', depth))
     if extra_head:
         head.append(extra_head)
     head.append('</head><body>')
@@ -65,6 +66,7 @@ def page(url, title, desc, body, depth, blocks=None, current=None, noindex=False
     head.append(footer_html(depth))
     head.append(analytics)
     head.append('<script src="%s" defer></script>' % js_href)
+    head.append('<script src="%s?v=20261226" defer></script>' % href('/assets/js/price-image-viewer.js', depth))
     if blocks:
         head.append("".join(x if isinstance(x, str) and x.lstrip().startswith("<script")
                           else jsonld(x) for x in blocks if x))
@@ -240,6 +242,37 @@ def stylist_slot(n, depth=0, label="版位待補"):
             '<p class="small muted">此版位保留給尚未提供資料的設計師。新增資料後會自動產生個人頁，不需修改程式。</p>'
             '</div></article>'
             % (photo("", "設計師形象照待補", "設計師形象照待補", "", depth, ratio="4-5"), n, esc(label)))
+
+
+def price_images_html(images, depth=0, title="服務價目表"):
+    """Accessible full-width price images; links work even with JavaScript disabled."""
+    from urllib.parse import urlsplit
+    figures = []
+    if not isinstance(images, list):
+        return ""
+    for item in images[:6]:
+        if not isinstance(item, dict):
+            continue
+        path = item.get("path")
+        if not isinstance(path, str) or not path.strip():
+            continue
+        path = path.strip()
+        parsed = urlsplit(path)
+        if parsed.scheme in ("https", "http") and parsed.netloc:
+            src = path
+        elif path.startswith(("/assets/", "assets/")):
+            src = href(path, depth)
+        else:
+            continue
+        alt = str(item.get("alt") or title)
+        figures.append('<figure><a class="price-images__link" data-price-image href="%s" '
+                       'target="_blank" rel="noopener" aria-label="%s（點擊放大）">'
+                       '<img src="%s" alt="%s" loading="lazy" decoding="async"></a>'
+                       '<figcaption>點擊圖片可放大查看</figcaption></figure>'
+                       % (esc(src), esc(alt), esc(src), esc(alt)))
+    if not figures:
+        return ""
+    return '<div class="price-images">%s</div><p class="price-note">實際費用依髮況與服務內容，於施作前確認。</p>' % "".join(figures)
 
 
 def price_table(prices, caption="", note=""):

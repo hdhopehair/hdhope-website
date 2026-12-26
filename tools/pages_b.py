@@ -123,7 +123,10 @@ def build_stylist_detail(s):
 
     body.append('<section class="sect sect--tight"><div class="wrap">')
     body.append(sec_head("PRICE", "個人服務價目", "實際費用依髮長、髮量、髮況及服務需求而定，設計師將於施作前與你確認完整費用。", "Price"))
-    body.append('<div class="mt-4">%s</div>' % price_table(s.get("prices") or [], caption="%s・個人價目" % s["name"]))
+    price_content = (price_images_html(s.get("priceImages"), d, s["name"] + "・個人價目")
+                     or price_images_html(PRICING.get("images"), d, "HD Hope 店內價目表")
+                     or price_table(s.get("prices") or [], caption="%s・個人價目" % s["name"]))
+    body.append('<div class="mt-4">%s</div>' % price_content)
     body.append('</div></section>')
 
     body.append('<section class="sect bg-2"><div class="wrap">')

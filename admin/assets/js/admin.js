@@ -154,6 +154,13 @@
     return { path: path, thumb: name + "-thumb.webp", url: publicUrl(path), thumbUrl: publicUrl(name + "-thumb.webp"), row: (row && row[0]) || null };
   }
 
+  async function uploadPriceImage(file, owner) {
+    var blob = await window.HDPriceImages.prepare(file);
+    var path = "price-lists/" + (owner || "salon") + "/" + crypto.randomUUID() + ".webp";
+    await uploadBlob(path, blob);
+    return { path: path };
+  }
+
   /* ------------------------------------------------------------------ 共用畫面元件 */
   function statusPill(s) {
     var map = { published: ["p-published", "已發布"], draft: ["p-draft", "草稿"], hidden: ["p-hidden", "已隱藏"] };
@@ -649,6 +656,7 @@ function renderView() {
       '</div>' +
       txa("f_tags", "其他標籤", (d.tags || []).join("\n"), tagsNote, 3) +
       '<div class="sect-label">價格與連結</div>' +
+      '<h3>個人價目表圖片</h3><div id="stylistPriceImages"></div>' +
       '<div class="field"><label>價目（名稱／價格／備註）</label><div class="repeatable" id="priceRows"></div>' +
         '<div class="tip">價格未確認時，價格欄可填「待店家確認」。空白列儲存時會自動忽略。</div></div>' +
       '<div class="btn-row"><button class="btn btn--ghost btn--sm" type="button" id="addPrice">＋ 新增一列價目</button></div>' +
@@ -697,6 +705,14 @@ function renderView() {
         if (e.dataTransfer.files && e.dataTransfer.files[0]) take(e.dataTransfer.files[0]);
       });
 
+      d._priceEditor = window.HDPriceImages.mount($("stylistPriceImages"), {
+        value: d.price_images || [],
+        defaultAlt: (d.name || "設計師") + "・個人服務價目表",
+        url: function (path) { return photoURL(path); },
+        upload: function (file) { return uploadPriceImage(file, d.id || "salon"); },
+        onBusyChange: function (busy) { if ($("stSave")) $("stSave").disabled = busy; }
+      });
+
       var priceWrap = $("priceRows");
       function addPrice(p) {
         p = p || {};
@@ -742,6 +758,7 @@ function renderView() {
   }
 
   async function saveStylist(row, d, picked, btn) {
+    if (d._priceEditor && d._priceEditor.isBusy()) { toast("請等待價目表圖片上傳完成", "err"); return; }
     var name = v("f_name");
     if (!name) { toast("請先填名字", "err"); return; }
     var body = {
@@ -761,23 +778,27 @@ function renderView() {
       instagram_url: v("f_ig"),
       line_url: v("f_line"),
       prices: collectPrices(),
+      price_images: d._priceEditor ? d._priceEditor.getValue() : (d.price_images || []),
       seo_title: v("f_seo_t"),
       seo_desc: v("f_seo_d"),
       photo_path: d.photo_path || ""
     };
     busy(btn, true, "儲存中…");
+    if (d._priceEditor) d._priceEditor.setDisabled(true);
     try {
       if (picked) {
         var up = await uploadImage(picked, "stylists", name);
         body.photo_path = up.path;
       }
-      var q = "/stylists" + (row && row.id ? "?id=eq." + encodeURIComponent(row.id) : "");
+      var q = "/stylists" + (row && row.id ? "?id=eq." + encodeURIComponent(row.id)
+        + "&price_images=eq." + encodeURIComponent(JSON.stringify(row.price_images || [])) : "");
       var saved = await api(q, {
         method: row && row.id ? "PATCH" : "POST",
         prefer: "return=representation",
         body: body
       });
-      var got = (saved && saved[0]) || {};
+      if (!Array.isArray(saved) || !saved.length) throw Error("未能儲存：價目表可能已被更新，請關閉編輯後重新開啟。");
+      var got = saved[0];
       toast(row && row.id ? "已儲存設計師資料" : "已新增設計師", "ok");
       closeDrawer();
       await loadStylists();
@@ -785,7 +806,7 @@ function renderView() {
       setView("stylists");
     } catch (e) {
       toast(e.message, "err");
-    } finally { busy(btn, false); }
+    } finally { if (d._priceEditor) d._priceEditor.setDisabled(false); busy(btn, false); }
   }
 
   async function removeStylist(row) {
@@ -1133,10 +1154,13 @@ await api("/rpc/admin_save_work", {
         var ps = (w.photos || []).map(function (p) { return typeof p === "string" ? p : (p && p.path) || ""; });
         if (ps.indexOf(m.storage_path) >= 0) used.push("作品「" + (w.title || "未命名") + "」");
       });
-      var st = await api("/stylists?select=name,photo_path");
+      var st = await api("/stylists?select=name,photo_path,price_images");
       (st || []).forEach(function (s) {
         if (s.photo_path === m.storage_path) used.push("設計師「" + (s.name || "未命名") + "」的個人照片");
+        if ((s.price_images || []).some(function (p) { return p.path === m.storage_path; })) used.push("設計師「" + (s.name || "未命名") + "」的價目表");
       });
+      var priceSettings = await api("/settings?key=eq.pricing&select=value");
+      if ((priceSettings || []).some(function (row) { return ((row.value || {}).images || []).some(function (p) { return p.path === m.storage_path; }); })) used.push("店內價目表");
       if (used.length) {
         toast("這張圖片正被使用中，請先更換：" + used.join("、"), "err");
         return;
@@ -1235,6 +1259,49 @@ await api("/rpc/admin_save_work", {
             '<button class="btn btn--ghost btn--sm" type="button" data-check="' + k[0] + '">檢查格式</button>' +
             '<span class="tip" id="setok_' + k[0] + '"></span></div></div>';
         }).join("");
+
+      var priceCard = el("div", "card");
+      priceCard.innerHTML = '<h2>店內共用價目表圖片</h2><p class="hint">顯示於專業服務頁；設計師未上傳個人價目表時也會使用這份圖片。可直接上傳圖片，不必輸入文字價格。</p><div id="salonPriceImages"></div><button class="btn" type="button" id="saveSalonPriceImages">儲存店內價目表</button><p role="status" id="salonPriceStatus"></p>';
+      v.insertBefore(priceCard, v.children[1] || null);
+      var priceRow = byKey.pricing;
+      var expectedImages = ((priceRow && priceRow.value) || {}).images || [];
+      var salonSave = $("saveSalonPriceImages");
+      var salonEditor = window.HDPriceImages.mount($("salonPriceImages"), {
+        value: expectedImages,
+        defaultAlt: "HD Hope Hair Salon 店內服務價目表",
+        url: function (path) { return photoURL(path); },
+        upload: function (file) { return uploadPriceImage(file, "salon"); },
+        onBusyChange: function (busy) { salonSave.disabled = busy; }
+      });
+      salonSave.addEventListener("click", async function () {
+        if (salonEditor.isBusy()) return;
+        var status = $("salonPriceStatus");
+        busy(salonSave, true, "儲存中…");
+        var controls = Array.from($("salonPriceImages").querySelectorAll("button,input"));
+        var prior = controls.map(function (c) { return c.disabled; });
+        controls.forEach(function (c) { c.disabled = true; });
+        try {
+          var latest = (await api("/settings?key=eq.pricing&select=*")) || [];
+          var old = latest[0];
+          if (JSON.stringify((old && old.value && old.value.images) || []) !== JSON.stringify(expectedImages))
+            throw Error("價目表已被更新，請重新開啟網站設定後再編輯。");
+          var next = Object.assign({}, (old && old.value) || {}, { images: salonEditor.getValue() });
+          var saved;
+          if (old) {
+            saved = await api("/settings?key=eq.pricing&updated_at=eq." + encodeURIComponent(old.updated_at), {
+              method: "PATCH", prefer: "return=representation", body: { value: next }
+            });
+          } else {
+            saved = await api("/settings", { method: "POST", prefer: "return=representation", body: { key: "pricing", value: next } });
+          }
+          if (!Array.isArray(saved) || !saved.length) throw Error("資料已被更新，請重新整理後再編輯。");
+          expectedImages = saved[0].value.images || [];
+          status.textContent = "已儲存店內價目表，官網重建後生效。";
+          toast("店內價目表已儲存", "ok");
+          triggerPublish(true);
+        } catch (e) { status.textContent = e.message; toast(e.message, "err"); }
+        finally { controls.forEach(function (c, i) { c.disabled = prior[i]; }); busy(salonSave, false); }
+      });
 
       Array.prototype.forEach.call(v.querySelectorAll("[data-check]"), function (b) {
         b.addEventListener("click", function () {

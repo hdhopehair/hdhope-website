@@ -228,6 +228,9 @@ def build_services_index():
 <div class="reveal"><p style="max-width:32em;color:#D6D9DA">把你想解決的問題直接傳給我們（例如：布丁頭、自然捲、想剪短但不要塌），
 我們會依髮況告訴你適合的服務項目與需要多長時間。</p>
 <div class="hero__cta">{line_btn(1, kind="btn--light")}{btn("聯絡與交通資訊", "/contact/", 1, kind="btn--outline-light")}</div></div></div></section>''')
+    shared_price = price_images_html(PRICING.get("images"), 1, "HD Hope 店內價目表")
+    if shared_price:
+        body += '<section class="sect price-section" id="price"><div class="wrap">' + sec_head("PRICE", "店內服務價目表") + '<div class="mt-4">' + shared_price + '</div></div></section>'
     page("/services/", "專業服務｜霧感染髮・漂染・縮毛矯正・燙髮・護髮｜HD Hope 桃園",
          "HD Hope Hair Salon 提供七項專業服務：霧感染髮、漂染與特殊色、縮毛矯正、燙髮、男士剪燙、護髮與頭皮養護、一般剪髮。每項服務皆有獨立說明頁、價目與常見問題，並可透過 LINE 預約。",
          body, 1, current="/services/", priority="0.9", changefreq="monthly",
@@ -270,8 +273,9 @@ def build_service_detail(s):
     steps_html = ('<section class="sect"><div class="wrap">%s<div class="grid g-3 mt-5">%s</div></div></section>'
                   % (sec_head("HOW IT WORKS", "施作流程", "流程固定，時間與內容會依你的髮況調整。"), steps))
 
-    price = price_table(s["prices"], caption=s["name"] + "價目（" + s.get("en", "") + "）")
-    price_html = ('<section class="sect bg-2" id="price"><div class="wrap split split--7-5">'
+    price = (price_images_html(PRICING.get("images"), depth, "HD Hope 店內價目表")
+             or price_table(s["prices"], caption=s["name"] + "價目（" + s.get("en", "") + "）"))
+    price_html = ('<section class="sect bg-2 price-section" id="price"><div class="wrap split split--7-5">'
                   '<div class="reveal"><span class="eyebrow">PRICE</span>'
                   '<h2 class="mt-2" style="font-size:var(--step-3)">價目與計價方式</h2>'
                   '<p class="mt-3 small" style="color:var(--ink-2);line-height:1.9">髮長、髮量與是否需要'
