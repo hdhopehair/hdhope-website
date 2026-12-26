@@ -1,0 +1,16 @@
+{
+  "admin/index.html": "85927ace01e1096bc430061e69dd66cfb9756b379e463f1b6d1b35dcb367bde2",
+  "admin/assets/js/admin.js": "d6a2b35faf9a01c78f1ea4655a2af534950607fee88a4c5b99dba1960bc2de60",
+  "stylist-admin/index.html": "4b4f3f4f9c1f7dfe903a91493e08eed4e58a39c006a9eebee004dc5aa686cf82",
+  "stylist-admin/price-images.js": "3bbf1b32b32bf60f40dbff63482f7782f499204172d2526b1939feaaadc2fc0e",
+  "assets/js/price-image-editor.js": "d850adde3f2b6c49f988c684d734513b3bf02ff7438f0530fe01124928ee45ee",
+  "assets/js/price-image-viewer.js": "bfc5169bf4955d51a4a4314493cd571636493f09fda572a35d933330e5a4213b",
+  "assets/css/price-image-editor.css": "e45f14c6cb0f01c5cbcd8754f555f432214dbeea925096018e2fc1742f1a5e34",
+  "assets/css/price-images.css": "8e11554e8d1bb3318ae4bc6c5fd1a19b984e52d19fddf140200efeeb9823ee1b",
+  "tools/site_parts.py": "57ba1316828aa0e6094af380457ce2cbcb8bf43dd4f3e6e92684efda92fe948f",
+  "tools/pages_a.py": "cff94c96b51a3d9dbd6e3212c262a7f97ed91c390fa28d8cf05b7d1966d96875",
+  "tools/pages_b.py": "597dd428bfec2c5494c0ecb776b612e8997199fcea8b2f6d694e9a5a16f3cc4e",
+  "tools/pull_supabase.py": "ecbc90268c5b15689ddec67161a641748efd0f855a54496e8d4ce411a841a554",
+  ".github/workflows/publish.yml": "f6b35d934e5dbf8712d9a678276d02cfe3b2628f3eed47e59af3ddd69be0d9e6",
+  "supabase/migrations/20261226_price_images.sql": "cee1510a48e168bebefde84ddefff63a260a0ac6f1d5131f4581b7fbd9d2a3f9"
+}

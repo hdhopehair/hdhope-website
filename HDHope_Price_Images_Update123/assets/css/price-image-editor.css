@@ -1,0 +1,8 @@
+.price-editor { width:100%; min-width:0; }
+.price-editor > p { font-size:14px;line-height:1.7; }
+.price-editor__item { padding:14px;border:1px solid #ddd;margin:14px 0;background:#fff; }
+.price-editor__item img { display:block;max-width:100%;width:auto;max-height:420px;object-fit:contain;margin:0 auto 12px; }
+.price-editor__item label { display:block;font-size:14px; }
+.price-editor__item input { display:block;width:100%;padding:10px;border:1px solid #ddd;margin:8px 0; }
+.price-editor .btn-row { display:flex;flex-wrap:wrap;gap:8px; }
+.price-editor button { width:auto;margin:6px 0;padding:10px 14px; }
